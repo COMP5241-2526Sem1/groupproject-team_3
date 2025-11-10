@@ -4,62 +4,532 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+<style>
+.leaderboard-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.stat-card h3 {
+    font-size: 2rem;
+    margin: 0 0 0.5rem 0;
+    font-weight: bold;
+}
+
+.stat-card p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 0.875rem;
+}
+
+.tab-navigation {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.tab-btn {
+    padding: 0.75rem 1.5rem;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    color: #6b7280;
+    transition: all 0.3s;
+}
+
+.tab-btn:hover {
+    color: var(--primary-color);
+}
+
+.tab-btn.active {
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
+    font-weight: 600;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.leaderboard-table thead {
+    background: var(--primary-color);
+    color: white;
+}
+
+.leaderboard-table th {
+    padding: 1rem;
+    text-align: left;
+    font-weight: 600;
+}
+
+.leaderboard-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.leaderboard-table tr:hover {
+    background-color: #f9fafb;
+}
+
+.rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.rank-1 {
+    background: linear-gradient(135deg, #ffd700, #ffed4e);
+    color: #000;
+}
+
+.rank-2 {
+    background: linear-gradient(135deg, #c0c0c0, #e8e8e8);
+    color: #000;
+}
+
+.rank-3 {
+    background: linear-gradient(135deg, #cd7f32, #e6a857);
+    color: #fff;
+}
+
+.rank-other {
+    background: #e5e7eb;
+    color: #6b7280;
+}
+
+.highlight-row {
+    background-color: #fef3c7 !important;
+    border-left: 4px solid #f59e0b;
+}
+
+.points-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.achievement-card {
+    background: white;
+    padding: 1rem;
+    border-radius: 8px;
+    border: 2px solid #e5e7eb;
+    text-align: center;
+    transition: all 0.3s;
+}
+
+.achievement-card:hover {
+    border-color: var(--primary-color);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.achievement-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.achievement-name {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: #1f2937;
+}
+
+.achievement-desc {
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.course-section {
+    margin-bottom: 2rem;
+}
+
+.course-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: 0;
+}
+
+.course-header h3 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.my-rank-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.my-rank-card h4 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.5rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #6b7280;
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+}
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="container">
+<div class="container leaderboard-container">
     <div class="page-header">
         <h1>🏆 Leaderboard</h1>
         <p class="text-muted">Track your ranking and compete with peers</p>
     </div>
 
+    <!-- My Stats Overview -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>{{ overall_points.total or 0 }}</h3>
+            <p>Total Points</p>
+        </div>
+        <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <h3>{{ achievements|length if achievements else 0 }}</h3>
+            <p>Achievements</p>
+        </div>
+        <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <h3>{% if my_global_rank %}#{{ my_global_rank }}{% else %}N/A{% endif %}</h3>
+            <p>Global Rank</p>
+        </div>
+        <div class="stat-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+            <h3>{{ my_course_ranks|length if my_course_ranks else 0 }}</h3>
+            <p>Courses Enrolled</p>
+        </div>
+    </div>
+
+    <!-- Achievements Section -->
+    {% if achievements and achievements|length > 0 %}
     <div class="card">
-        <div class="card-body text-center">
-            <div class="coming-soon">
-                <div class="coming-soon-icon">🚧</div>
-                <h2>Coming Soon!</h2>
-                <p>{{ message }}</p>
-                <p class="text-muted">
-                    The leaderboard feature is currently under development. Soon you'll be able to:
-                </p>
-                <ul class="feature-list">
-                    <li>📊 View your ranking among peers</li>
-                    <li>🎯 Track your points and achievements</li>
-                    <li>🏅 Earn badges for completing activities</li>
-                    <li>📈 See your progress over time</li>
-                    <li>🎮 Participate in friendly competition</li>
-                </ul>
-                <p style="margin-top: 2rem;">
-                    <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary">
-                        Back to Dashboard
-                    </a>
-                </p>
+        <div class="card-header">
+            <h2>🏅 Your Achievements</h2>
+        </div>
+        <div class="card-body">
+            <div class="achievements-grid">
+                {% for achievement in achievements %}
+                <div class="achievement-card">
+                    <div class="achievement-icon">
+                        {% if achievement.name and ' ' in achievement.name %}
+                            {{ achievement.name.split()[0] }}
+                        {% else %}
+                            🏆
+                        {% endif %}
+                    </div>
+                    <div class="achievement-name">
+                        {% if achievement.name and achievement.name|length > 2 %}
+                            {{ achievement.name[2:] }}
+                        {% else %}
+                            {{ achievement.name or 'Achievement' }}
+                        {% endif %}
+                    </div>
+                    <div class="achievement-desc">{{ achievement.description or '' }}</div>
+                </div>
+                {% endfor %}
             </div>
         </div>
     </div>
+    {% endif %}
+
+    <!-- Tab Navigation -->
+    <div class="tab-navigation">
+        <button class="tab-btn active" onclick="switchTab('courses')">📚 Course Rankings</button>
+        <button class="tab-btn" onclick="switchTab('global')">🌍 Global Leaderboard</button>
+        <button class="tab-btn" onclick="switchTab('my-stats')">📊 My Stats</button>
+    </div>
+
+    <!-- Course Rankings Tab -->
+    <div id="tab-courses" class="tab-content active">
+        {% if course_leaderboards and course_leaderboards|length > 0 %}
+            {% for course_data in course_leaderboards %}
+            <div class="course-section">
+                <div class="course-header">
+                    <h3>{{ course_data.course.name or 'Unknown Course' }}</h3>
+                </div>
+                
+                {% if course_data.my_rank and course_data.my_rank.rank %}
+                <div class="my-rank-card">
+                    <h4>Your Rank: #{{ course_data.my_rank.rank }} / {{ course_data.my_rank.total_students or 0 }}</h4>
+                    <p>{{ course_data.my_rank.points or 0 }} points • Top {{ course_data.my_rank.percentile or 0 }}%</p>
+                </div>
+                {% endif %}
+
+                {% if course_data.leaderboard and course_data.leaderboard|length > 0 %}
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">Rank</th>
+                            <th>Student</th>
+                            <th style="width: 150px;">Activities</th>
+                            <th style="width: 150px;">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in course_data.leaderboard %}
+                        <tr {% if entry.student_id == student_id %}class="highlight-row"{% endif %}>
+                            <td>
+                                <span class="rank-badge {% if entry.rank == 1 %}rank-1{% elif entry.rank == 2 %}rank-2{% elif entry.rank == 3 %}rank-3{% else %}rank-other{% endif %}">
+                                    {% if entry.rank <= 3 %}
+                                        {% if entry.rank == 1 %}🥇{% elif entry.rank == 2 %}🥈{% else %}🥉{% endif %}
+                                    {% else %}
+                                        {{ entry.rank }}
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ entry.name or 'Anonymous' }}</strong>
+                                <br>
+                                <small style="color: #6b7280;">{{ entry.student_id or 'N/A' }}</small>
+                            </td>
+                            <td>{{ entry.activities_completed or 0 }} completed</td>
+                            <td><span class="points-badge">{{ entry.points or 0 }} pts</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <p>No students in this course yet.</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📚</div>
+            <h3>No Course Enrollments</h3>
+            <p>Enroll in a course to see course rankings!</p>
+            <a href="{{ url_for('student.browse_courses') }}" class="btn btn-primary" style="margin-top: 1rem;">Browse Courses</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Global Leaderboard Tab -->
+    <div id="tab-global" class="tab-content">
+        <div class="card">
+            <div class="card-header">
+                <h2>🌍 Global Rankings</h2>
+            </div>
+            <div class="card-body">
+                {% if global_leaderboard and global_leaderboard|length > 0 %}
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">Rank</th>
+                            <th>Student</th>
+                            <th>Course</th>
+                            <th style="width: 150px;">Activities</th>
+                            <th style="width: 150px;">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in global_leaderboard %}
+                        <tr {% if entry.student_id == student_id %}class="highlight-row"{% endif %}>
+                            <td>
+                                <span class="rank-badge {% if entry.rank == 1 %}rank-1{% elif entry.rank == 2 %}rank-2{% elif entry.rank == 3 %}rank-3{% else %}rank-other{% endif %}">
+                                    {% if entry.rank <= 3 %}
+                                        {% if entry.rank == 1 %}🥇{% elif entry.rank == 2 %}🥈{% else %}🥉{% endif %}
+                                    {% else %}
+                                        {{ entry.rank }}
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ entry.name or 'Anonymous' }}</strong>
+                                <br>
+                                <small style="color: #6b7280;">{{ entry.student_id or 'N/A' }}</small>
+                            </td>
+                            <td><small>{{ entry.course_name or 'Unknown' }}</small></td>
+                            <td>{{ entry.activities_completed or 0 }}</td>
+                            <td><span class="points-badge">{{ entry.points or 0 }} pts</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">🌍</div>
+                    <p>No global rankings available yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- My Stats Tab -->
+    <div id="tab-my-stats" class="tab-content">
+        <div class="card">
+            <div class="card-header">
+                <h2>📊 Points Breakdown</h2>
+            </div>
+            <div class="card-body">
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th style="width: 150px;">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>📊 Poll Responses</td>
+                            <td><span class="points-badge">{{ overall_points.poll_responses or 0 }} pts</span></td>
+                        </tr>
+                        <tr>
+                            <td>✍️ Short Answer Responses</td>
+                            <td><span class="points-badge">{{ overall_points.short_answer_responses or 0 }} pts</span></td>
+                        </tr>
+                        <tr>
+                            <td>☁️ Word Cloud Contributions</td>
+                            <td><span class="points-badge">{{ overall_points.word_cloud_responses or 0 }} pts</span></td>
+                        </tr>
+                        <tr>
+                            <td>✅ Correct Answers (Bonus)</td>
+                            <td><span class="points-badge">{{ overall_points.correct_answers or 0 }} pts</span></td>
+                        </tr>
+                        <tr>
+                            <td>⚡ Early Submissions (Bonus)</td>
+                            <td><span class="points-badge">{{ overall_points.early_submissions or 0 }} pts</span></td>
+                        </tr>
+                        <tr>
+                            <td>💬 Feedback Received (Bonus)</td>
+                            <td><span class="points-badge">{{ overall_points.feedback_received or 0 }} pts</span></td>
+                        </tr>
+                        <tr style="background-color: #f9fafb; font-weight: bold;">
+                            <td>🏆 TOTAL POINTS</td>
+                            <td><span class="points-badge" style="font-size: 1.1rem;">{{ overall_points.total or 0 }} pts</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="margin-top: 2rem; padding: 1.5rem; background: #f9fafb; border-radius: 8px;">
+                    <h3 style="margin-top: 0;">📈 How to Earn More Points</h3>
+                    <ul style="line-height: 1.8;">
+                        <li>Complete poll activities: <strong>10 points</strong></li>
+                        <li>Submit short answers: <strong>20 points</strong></li>
+                        <li>Contribute to word clouds: <strong>15 points</strong></li>
+                        <li>Get correct answers on polls: <strong>+30 points</strong></li>
+                        <li>Be among the first 5 to respond: <strong>+5 points</strong></li>
+                        <li>Receive teacher feedback: <strong>+5 points</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Course-specific Rankings -->
+        {% if my_course_ranks %}
+        <div class="card" style="margin-top: 1.5rem;">
+            <div class="card-header">
+                <h2>📚 Your Course Rankings</h2>
+            </div>
+            <div class="card-body">
+                <table class="leaderboard-table">
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th style="width: 120px;">Rank</th>
+                            <th style="width: 150px;">Points</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rank_data in my_course_ranks %}
+                        <tr>
+                            <td><strong>{{ rank_data.course_name or 'Unknown Course' }}</strong></td>
+                            <td>
+                                {% if rank_data.rank %}
+                                #{{ rank_data.rank }} / {{ rank_data.total or 0 }}
+                                {% else %}
+                                Not ranked
+                                {% endif %}
+                            </td>
+                            <td><span class="points-badge">{{ rank_data.points or 0 }} pts</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
 </div>
 
-<style>
-.coming-soon {
-    padding: 3rem 2rem;
+<script>
+function switchTab(tabName) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // Remove active class from all buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    
+    // Show selected tab
+    document.getElementById('tab-' + tabName).classList.add('active');
+    
+    // Add active class to clicked button
+    event.target.classList.add('active');
 }
-.coming-soon-icon {
-    font-size: 5rem;
-    margin-bottom: 1.5rem;
-}
-.feature-list {
-    list-style: none;
-    padding: 0;
-    margin: 2rem auto;
-    max-width: 400px;
-    text-align: left;
-}
-.feature-list li {
-    padding: 0.75rem 1rem;
-    margin: 0.5rem 0;
-    background-color: #f9fafb;
-    border-radius: 8px;
-    border-left: 4px solid #4CAF50;
-}
-</style>
+</script>
 {% endblock %}
