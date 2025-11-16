@@ -1,0 +1,727 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+<link rel="stylesheet" href="/static/css/student.css">
+
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <a href="/" class="nav-brand">
+                📚 Learning Activity System
+            </a>
+            
+            
+            <button class="nav-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('active')">
+                ☰
+            </button>
+            
+            <ul class="nav-menu">
+                
+                    <li><a href="/student/dashboard">🏠 My Dashboard</a></li>
+                    <li><a href="/student/my-courses">📚 My Courses</a></li>
+                    <li><a href="/student/browse-courses">🔍 Browse Courses</a></li>
+                    <li><a href="/student/my-activities">✏️ My Activities</a></li>
+                    <li><a href="/student/leaderboard">🏆 Leaderboard</a></li>
+                    <li><a href="/student/profile">⚙️ Settings</a></li>
+                
+                
+                
+                <li class="nav-user">
+                    <span>👤 student_demo</span>
+                    
+                        <span class="badge">Student</span>
+                    
+                    <a href="/logout" class="btn btn-sm btn-outline">Logout</a>
+                </li>
+            </ul>
+            
+        </div>
+    </nav>
+
+    <!-- Flash Messages -->
+    
+        
+    
+
+    <!-- Main Content -->
+    <main>
+        
+<div class="container">
+    <!-- Welcome Header -->
+    <div class="page-header">
+        <div>
+            <h1>👋 Welcome Back, student_demo!</h1>
+            <p class="text-muted">Student ID: S2024001 | student.demo@university.edu</p>
+        </div>
+        <div>
+            <button onclick="window.location.href='/student/browse-courses'" class="btn btn-primary">
+                🔍 Browse Courses
+            </button>
+        </div>
+    </div>
+
+    <!-- Learning Progress Overview -->
+    <div class="dashboard-stats">
+        <div class="stat-card card-purple">
+            <div class="stat-icon">📚</div>
+            <div class="stat-content">
+                <h3>3</h3>
+                <p>Enrolled Courses</p>
+            </div>
+        </div>
+
+        <div class="stat-card card-blue">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+                <h3>8</h3>
+                <p>Total Activities</p>
+            </div>
+        </div>
+
+        <div class="stat-card card-green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+                <h3>4</h3>
+                <p>Completed</p>
+            </div>
+        </div>
+
+        <div class="stat-card card-orange">
+            <div class="stat-icon">📊</div>
+            <div class="stat-content">
+                <h3>50.0%</h3>
+                <p>Completion Rate</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="dashboard-grid">
+        <!-- My Courses Section -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>📚 My Courses</h2>
+                <a href="/student/my-courses" class="btn-link">View All →</a>
+            </div>
+
+            
+                <div class="course-list">
+                    
+                    <div class="course-card">
+                        <div class="course-header">
+                            <div>
+                                <h3>CS101</h3>
+                                <p class="course-name">Introduction to Python Programming</p>
+                            </div>
+                            <span class="badge badge-primary">3 Activities</span>
+                        </div>
+                        <div class="course-progress">
+                            
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" style="width: 66.66666666666666%"></div>
+                            </div>
+                            <span class="progress-text">67% Complete</span>
+                        </div>
+                        <a href="/student/course/6916e5d8ee21d807ec45af8a" class="btn btn-sm btn-outline">
+                            View Details →
+                        </a>
+                    </div>
+                    
+                    <div class="course-card">
+                        <div class="course-header">
+                            <div>
+                                <h3>CS102</h3>
+                                <p class="course-name">Data Structures and Algorithms</p>
+                            </div>
+                            <span class="badge badge-primary">3 Activities</span>
+                        </div>
+                        <div class="course-progress">
+                            
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" style="width: 66.66666666666666%"></div>
+                            </div>
+                            <span class="progress-text">67% Complete</span>
+                        </div>
+                        <a href="/student/course/6916e5d8ee21d807ec45af8b" class="btn btn-sm btn-outline">
+                            View Details →
+                        </a>
+                    </div>
+                    
+                    <div class="course-card">
+                        <div class="course-header">
+                            <div>
+                                <h3>CS201</h3>
+                                <p class="course-name">Web Development with Flask</p>
+                            </div>
+                            <span class="badge badge-primary">2 Activities</span>
+                        </div>
+                        <div class="course-progress">
+                            
+                            <div class="progress-bar-container">
+                                <div class="progress-bar-fill" style="width: 0.0%"></div>
+                            </div>
+                            <span class="progress-text">0% Complete</span>
+                        </div>
+                        <a href="/student/course/6916e5d8ee21d807ec45af8c" class="btn btn-sm btn-outline">
+                            View Details →
+                        </a>
+                    </div>
+                    
+                </div>
+            
+        </div>
+
+        <!-- Recent Activities Section -->
+        <div class="dashboard-section">
+            <div class="section-header">
+                <h2>📝 Recent Activities</h2>
+                <a href="/student/my-activities" class="btn-link">View All →</a>
+            </div>
+
+            
+                <div class="activity-list">
+                    
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            ✍️
+                        </div>
+                        <div class="activity-content">
+                            <h4>Flask vs Django</h4>
+                            <p class="activity-meta">
+                                <span class="course-badge">CS201</span>
+                                <span class="type-badge">Short Answer</span>
+                            </p>
+                            
+                        </div>
+                        <div class="activity-actions">
+                            
+                                <span class="status-badge status-pending">⏳ Pending</span>
+                                <a href="/student/activity/6916e5d9ee21d807ec45af96" class="btn btn-sm btn-primary">Participate</a>
+                            
+                        </div>
+                    </div>
+                    
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            🗳️
+                            
+                        </div>
+                        <div class="activity-content">
+                            <h4>HTTP Methods Quiz</h4>
+                            <p class="activity-meta">
+                                <span class="course-badge">CS201</span>
+                                <span class="type-badge">Poll</span>
+                            </p>
+                            
+                        </div>
+                        <div class="activity-actions">
+                            
+                                <span class="status-badge status-pending">⏳ Pending</span>
+                                <a href="/student/activity/6916e5d9ee21d807ec45af95" class="btn btn-sm btn-primary">Participate</a>
+                            
+                        </div>
+                    </div>
+                    
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            ☁️
+                            
+                        </div>
+                        <div class="activity-content">
+                            <h4>Data Structure Keywords</h4>
+                            <p class="activity-meta">
+                                <span class="course-badge">CS102</span>
+                                <span class="type-badge">Word Cloud</span>
+                            </p>
+                            
+                        </div>
+                        <div class="activity-actions">
+                            
+                                <span class="status-badge status-completed">✓ Completed</span>
+                            
+                        </div>
+                    </div>
+                    
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            ✍️
+                        </div>
+                        <div class="activity-content">
+                            <h4>Sorting Algorithm Experience</h4>
+                            <p class="activity-meta">
+                                <span class="course-badge">CS102</span>
+                                <span class="type-badge">Short Answer</span>
+                            </p>
+                            
+                        </div>
+                        <div class="activity-actions">
+                            
+                                <span class="status-badge status-completed">✓ Completed</span>
+                            
+                        </div>
+                    </div>
+                    
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            🗳️
+                            
+                        </div>
+                        <div class="activity-content">
+                            <h4>Time Complexity Poll</h4>
+                            <p class="activity-meta">
+                                <span class="course-badge">CS102</span>
+                                <span class="type-badge">Poll</span>
+                            </p>
+                            
+                        </div>
+                        <div class="activity-actions">
+                            
+                                <span class="status-badge status-pending">⏳ Pending</span>
+                                <a href="/student/activity/6916e5d8ee21d807ec45af92" class="btn btn-sm btn-primary">Participate</a>
+                            
+                        </div>
+                    </div>
+                    
+                </div>
+            
+        </div>
+    </div>
+
+    <!-- Learning Analytics Section -->
+    <div class="dashboard-section">
+        <div class="section-header">
+            <h2>📈 My Learning Analytics</h2>
+        </div>
+        
+        <div class="analytics-grid">
+            <div class="analytics-card">
+                <h3>Activity Participation</h3>
+                <div class="activity-breakdown">
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">🗳️ Polls</span>
+                        <div class="breakdown-bar">
+                            
+                            <div class="breakdown-fill" style="width: 40.0%; background: #8b5cf6;"></div>
+                        </div>
+                        <span class="breakdown-count">2</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">☁️ Word Clouds</span>
+                        <div class="breakdown-bar">
+                            
+                            <div class="breakdown-fill" style="width: 20.0%; background: #ec4899;"></div>
+                        </div>
+                        <span class="breakdown-count">1</span>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">✍️ Short Answers</span>
+                        <div class="breakdown-bar">
+                            
+                            <div class="breakdown-fill" style="width: 40.0%; background: #3b82f6;"></div>
+                        </div>
+                        <span class="breakdown-count">2</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analytics-card">
+                <h3>Quick Actions</h3>
+                <div class="quick-actions">
+                    <a href="/student/browse-courses" class="quick-action-btn">
+                        <span class="action-icon">🔍</span>
+                        <span>Browse Courses</span>
+                    </a>
+                    <a href="/student/my-activities" class="quick-action-btn">
+                        <span class="action-icon">📝</span>
+                        <span>My Activities</span>
+                    </a>
+                    <a href="/student/leaderboard" class="quick-action-btn">
+                        <span class="action-icon">🏆</span>
+                        <span>Leaderboard</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Dashboard Layout */
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+.card-purple { border-left: 4px solid #8b5cf6; }
+.card-blue { border-left: 4px solid #3b82f6; }
+.card-green { border-left: 4px solid #10b981; }
+.card-orange { border-left: 4px solid #f59e0b; }
+
+.stat-icon {
+    font-size: 2.5rem;
+}
+
+.stat-content h3 {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #1f2937;
+    margin: 0;
+}
+
+.stat-content p {
+    color: #6b7280;
+    margin: 0;
+    font-size: 0.875rem;
+}
+
+/* Dashboard Grid */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.dashboard-section {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.section-header h2 {
+    font-size: 1.5rem;
+    color: #1f2937;
+    margin: 0;
+}
+
+.btn-link {
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s;
+}
+
+.btn-link:hover {
+    color: #2563eb;
+}
+
+/* Course Cards */
+.course-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.course-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 1rem;
+    transition: border-color 0.2s;
+}
+
+.course-card:hover {
+    border-color: #3b82f6;
+}
+
+.course-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.course-header h3 {
+    font-size: 1rem;
+    color: #3b82f6;
+    margin: 0;
+    font-weight: 600;
+}
+
+.course-name {
+    color: #4b5563;
+    margin: 0.25rem 0 0 0;
+    font-size: 0.875rem;
+}
+
+.course-progress {
+    margin-bottom: 1rem;
+}
+
+.progress-bar-container {
+    width: 100%;
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    transition: width 0.3s;
+}
+
+.progress-text {
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+/* Activity List */
+.activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    transition: background 0.2s;
+}
+
+.activity-item:hover {
+    background: #f9fafb;
+}
+
+.activity-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.activity-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.activity-content h4 {
+    font-size: 0.938rem;
+    color: #1f2937;
+    margin: 0 0 0.25rem 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.activity-meta {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.course-badge, .type-badge {
+    font-size: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    font-weight: 500;
+}
+
+.course-badge {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.type-badge {
+    background: #f3f4f6;
+    color: #4b5563;
+}
+
+.activity-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-weight: 500;
+}
+
+.status-completed {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* Analytics Section */
+.analytics-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+}
+
+.analytics-card {
+    background: #f9fafb;
+    border-radius: 8px;
+    padding: 1.5rem;
+}
+
+.analytics-card h3 {
+    font-size: 1.125rem;
+    color: #1f2937;
+    margin: 0 0 1rem 0;
+}
+
+.activity-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.breakdown-item {
+    display: grid;
+    grid-template-columns: 120px 1fr 40px;
+    align-items: center;
+    gap: 1rem;
+}
+
+.breakdown-label {
+    font-size: 0.875rem;
+    color: #4b5563;
+}
+
+.breakdown-bar {
+    height: 24px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.breakdown-fill {
+    height: 100%;
+    transition: width 0.3s;
+}
+
+.breakdown-count {
+    font-weight: 600;
+    color: #1f2937;
+    text-align: center;
+}
+
+.quick-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.quick-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    text-decoration: none;
+    color: #1f2937;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.quick-action-btn:hover {
+    background: #f3f4f6;
+    border-color: #3b82f6;
+    color: #3b82f6;
+}
+
+.action-icon {
+    font-size: 1.5rem;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 2rem;
+    color: #6b7280;
+}
+
+.empty-state p {
+    margin-bottom: 1rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .dashboard-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .analytics-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .page-header {
+        flex-direction: column;
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .dashboard-stats {
+        grid-template-columns: 1fr;
+    }
+    
+    .breakdown-item {
+        grid-template-columns: 80px 1fr 30px;
+        gap: 0.5rem;
+    }
+}
+</style>
+
+    </main>
+
+    <!-- Footer -->
+    <footer style="text-align: center; padding: 2rem; color: #6b7280; margin-top: 4rem;">
+        <p>© 2025 Learning Activity Management System. All rights reserved.</p>
+        <p>Powered by Flask, MongoDB &amp; OpenAI GPT-4</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="/static/js/main.js"></script>
+    
+
+</body></html>

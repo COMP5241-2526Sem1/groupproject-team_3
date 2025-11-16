@@ -65,6 +65,7 @@ A comprehensive learning activity management platform for university lecturers i
 - **AI | 人工智能**: OpenAI GPT-4 / GitHub Models
 - **Frontend | 前端**: HTML5, CSS3, Jinja2 Templates
 - **Authentication | 认证**: bcrypt password hashing
+- **Testing | 测试**: pytest, pytest-flask, pytest-cov
 
 ---
 
@@ -86,20 +87,80 @@ source Project3/bin/activate      # Mac/Linux
 # 3. Install dependencies | 安装依赖
 pip install -r requirements.txt
 
-# 4. Configure .env | 配置环境变量
+# 4. (Optional) Install testing dependencies | 安装测试依赖（可选）
+pip install -r requirements-dev.txt
+
+# 5. Configure .env | 配置环境变量
 # Create .env file and add your MongoDB URI
 # 创建 .env 文件并添加 MongoDB URI
 
-# 5. Initialize database | 初始化数据库
+# 6. Initialize database | 初始化数据库
 python init_db.py
 python seed_database.py
 
-# 6. Run application | 运行应用
+# 7. Run application | 运行应用
 python app.py
 ```
 
 ### Detailed Instructions | 详细说明
 See **[QUICK_START_GUIDE.md](QUICK_START_GUIDE.md)** for complete installation guide.
+
+---
+
+## 🧪 Testing | 测试
+
+### Install Testing Dependencies | 安装测试依赖
+
+```bash
+# Install development and testing dependencies | 安装开发和测试依赖
+pip install -r requirements-dev.txt
+```
+
+### Run Tests | 运行测试
+
+```bash
+# Run all tests | 运行所有测试
+pytest
+
+# Run with verbose output | 详细输出
+pytest -v
+
+# Run specific test file | 运行特定测试文件
+pytest tests/integration/test_dashboard.py
+
+# Run with coverage report | 生成覆盖率报告
+pytest --cov=. --cov-report=html
+
+# Run only unit tests | 仅运行单元测试
+pytest tests/unit/
+
+# Run only integration tests | 仅运行集成测试
+pytest tests/integration/
+```
+
+### Test Structure | 测试结构
+
+```
+tests/
+├── __init__.py
+├── conftest.py                    # Global fixtures
+├── pytest.ini                     # Pytest configuration
+├── unit/                          # Unit tests
+│   ├── test_auth.py
+│   ├── test_config.py
+│   ├── test_db_model.py
+│   └── test_db_service.py
+└── integration/                   # Integration tests
+    ├── conftest.py               # Integration fixtures
+    ├── test_activity_management.py
+    ├── test_app_setup.py
+    ├── test_auth_flow.py
+    ├── test_course_management.py
+    └── test_dashboard.py
+```
+
+### Testing Guide | 测试指南
+For complete testing documentation, see **[TESTING_COMPLETE_GUIDE.md](TESTING_COMPLETE_GUIDE.md)**
 
 ---
 
