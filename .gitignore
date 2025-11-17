@@ -75,3 +75,6 @@ site/
 # OS
 Thumbs.db
 .DS_Store
+
+# System test screenshots
+tests/system/screenshots/
