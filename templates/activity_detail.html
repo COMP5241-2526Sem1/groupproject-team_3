@@ -19,9 +19,14 @@
                     </span>
                 </p>
             </div>
-            <button onclick="copyActivityLink('{{ activity.link }}')" class="btn btn-primary">
-                📋 Copy Student Link
-            </button>
+            <div class="flex gap-2">
+                <button onclick="copyActivityLink('{{ activity.link }}')" class="btn btn-primary">
+                    📋 Copy Student Link
+                </button>
+                <button onclick="deleteActivityDetail('{{ activity._id }}', '{{ activity.title }}')" class="btn btn-danger">
+                    🗑️ Delete Activity
+                </button>
+            </div>
         </div>
         
         <div class="card-body">
@@ -67,6 +72,19 @@
             <p style="color: #f59e0b; font-size: 0.875rem;">
                 🤖 This activity was generated with AI assistance
             </p>
+            {% endif %}
+            
+            {% if deadline_display %}
+            <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 1rem; border-radius: 4px; margin-top: 1rem;">
+                <p style="margin: 0; font-size: 0.875rem; {% if is_expired %}color: #dc2626;{% else %}color: #f59e0b;{% endif %}">
+                    <strong>ℹ️ Teacher Info:</strong> Deadline is {{ deadline_display.strftime('%Y-%m-%d %H:%M') }} (HKT)
+                    {% if is_expired %}
+                    <span style="background: #dc2626; color: white; padding: 0.125rem 0.5rem; border-radius: 4px; margin-left: 0.5rem;">Expired</span>
+                    {% endif %}
+                    <br>
+                    <em>Note: Deadlines only affect students. Teachers can view and manage activities anytime.</em>
+                </p>
+            </div>
             {% endif %}
         </div>
     </div>
@@ -332,6 +350,47 @@
                             Submitted: {% if response.submitted_at %}{{ response.submitted_at.strftime('%Y-%m-%d %H:%M') }}{% else %}Unknown time{% endif %}
                         </p>
                         
+                        <!-- AI Evaluation Button -->
+                        {% if response.ai_evaluation %}
+                        <div style="margin-top: 0.5rem;">
+                            <button onclick="toggleAIFeedback({{ loop.index0 }})" class="btn btn-sm" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                                🤖 View AI Feedback
+                            </button>
+                        </div>
+                        
+                        <!-- AI Feedback Section (Hidden by default) -->
+                        <div id="ai-feedback-{{ loop.index0 }}" style="display: none; margin-top: 1rem; background: linear-gradient(135deg, #f0f4ff, #fff0f6); padding: 1rem; border-radius: 8px; border-left: 4px solid #667eea;">
+                            <h4 style="color: #5a67d8; margin-top: 0;">🤖 AI Evaluation</h4>
+                            <p style="margin: 0.5rem 0;"><strong>Score:</strong> {{ response.ai_evaluation.score }}/100</p>
+                            <p style="margin: 0.5rem 0;"><strong>Feedback:</strong> {{ response.ai_evaluation.feedback }}</p>
+                            {% if response.ai_evaluation.strengths %}
+                            <div style="margin-top: 0.75rem;">
+                                <strong style="color: #10b981;">✅ Strengths:</strong>
+                                <ul style="margin: 0.25rem 0;">
+                                    {% for strength in response.ai_evaluation.strengths %}
+                                    <li>{{ strength }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                            {% if response.ai_evaluation.improvements %}
+                            <div style="margin-top: 0.75rem;">
+                                <strong style="color: #f59e0b;">💡 Suggestions:</strong>
+                                <ul style="margin: 0.25rem 0;">
+                                    {% for improvement in response.ai_evaluation.improvements %}
+                                    <li>{{ improvement }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                            {% if response.ai_evaluation.encouragement %}
+                            <div style="margin-top: 0.75rem; padding: 0.5rem; background: rgba(255,255,255,0.7); border-radius: 4px;">
+                                <em>{{ response.ai_evaluation.encouragement }}</em>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
                         <!-- Teacher Feedback Section -->
                         <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
                             {% if response.feedback %}
@@ -410,6 +469,33 @@
                         <p style="font-size: 0.875rem; color: #6b7280;">
                             Submitted: {% if response.submitted_at %}{{ response.submitted_at.strftime('%Y-%m-%d %H:%M') }}{% else %}Unknown time{% endif %}
                         </p>
+                        
+                        <!-- AI Evaluation Button for Word Cloud -->
+                        {% if response.ai_evaluation %}
+                        <div style="margin-top: 0.5rem;">
+                            <button onclick="toggleAIFeedback({{ loop.index0 }})" class="btn btn-sm" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                                🤖 View AI Feedback
+                            </button>
+                        </div>
+                        
+                        <!-- AI Feedback Section (Hidden by default) -->
+                        <div id="ai-feedback-{{ loop.index0 }}" style="display: none; margin-top: 1rem; background: linear-gradient(135deg, #f0f4ff, #fff0f6); padding: 1rem; border-radius: 8px; border-left: 4px solid #667eea;">
+                            <h4 style="color: #5a67d8; margin-top: 0;">🤖 AI Evaluation</h4>
+                            <p style="margin: 0.5rem 0;"><strong>Score:</strong> {{ response.ai_evaluation.score }}/100</p>
+                            <p style="margin: 0.5rem 0;"><strong>Feedback:</strong> {{ response.ai_evaluation.feedback }}</p>
+                            {% if response.ai_evaluation.relevance %}
+                            <p style="margin: 0.5rem 0;"><strong>Relevance:</strong> {{ response.ai_evaluation.relevance }}</p>
+                            {% endif %}
+                            {% if response.ai_evaluation.creativity %}
+                            <p style="margin: 0.5rem 0;"><strong>Creativity:</strong> {{ response.ai_evaluation.creativity }}</p>
+                            {% endif %}
+                            {% if response.ai_evaluation.encouragement %}
+                            <div style="margin-top: 0.75rem; padding: 0.5rem; background: rgba(255,255,255,0.7); border-radius: 4px;">
+                                <em>{{ response.ai_evaluation.encouragement }}</em>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
                         
                         <!-- Teacher Feedback Section -->
                         <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e5e7eb;">
@@ -518,6 +604,16 @@ function toggleGroupedView() {
         groupedView.style.display = 'none';
         regularView.style.display = 'block';
         btn.textContent = '🤖 Show Grouped View';
+    }
+}
+
+// Toggle AI Feedback visibility
+function toggleAIFeedback(index) {
+    const feedbackDiv = document.getElementById(`ai-feedback-${index}`);
+    if (feedbackDiv.style.display === 'none') {
+        feedbackDiv.style.display = 'block';
+    } else {
+        feedbackDiv.style.display = 'none';
     }
 }
 
@@ -662,6 +758,41 @@ async function saveFeedbackGrouped(index, studentId) {
         hideLoading();
         console.error('Error saving feedback:', error);
         showAlert('Failed to save feedback', 'danger');
+    }
+}
+
+// Delete activity function
+async function deleteActivityDetail(activityId, activityTitle) {
+    if (!confirm(`Are you sure you want to delete "${activityTitle}"?\n\nThis will permanently delete:\n- The activity\n- All student responses\n- All feedback\n\nThis action cannot be undone.`)) {
+        return;
+    }
+    
+    showLoading();
+    
+    try {
+        const response = await fetch(`/activity/${activityId}/delete`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const result = await response.json();
+        hideLoading();
+        
+        if (result.success) {
+            showAlert('Activity deleted successfully', 'success');
+            // Redirect to course detail page
+            setTimeout(() => {
+                window.location.href = '{{ url_for("course.course_detail", course_id=activity.course_id) }}';
+            }, 1000);
+        } else {
+            showAlert(result.message || 'Failed to delete activity', 'danger');
+        }
+    } catch (error) {
+        hideLoading();
+        showAlert('Failed to delete activity', 'danger');
+        console.error('Delete error:', error);
     }
 }
 </script>

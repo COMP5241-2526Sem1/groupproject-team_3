@@ -65,74 +65,56 @@ class GenAIService:
             
             # Construct prompt based on activity type
             prompts = {
-                'poll': f"""Create EXACTLY {num_questions} poll question(s) for the topic: {teaching_content}
+                'poll': f"""Create {num_questions} quiz question(s) from this content:
 
-IMPORTANT: You MUST generate exactly {num_questions} question(s). No more, no less.
+{teaching_content}
 
-For each question, generate:
-1. A clear multiple choice question related to the topic
-2. Exactly 4 options (labeled A, B, C, D)
-3. The correct answer (specify which option: A, B, C, or D)
-4. A brief explanation (1-2 sentences) of why that answer is correct
+IMPORTANT: Generate a descriptive title that summarizes the quiz topic based on the content (e.g., "Python Basics Quiz", "Database Normalization Quiz", "Machine Learning Concepts").
 
-Return the response in valid JSON format:
+JSON format (exactly {num_questions} questions):
 {{
-    "title": "Quiz: [Topic Name]",
+    "title": "[Descriptive topic-based title]",
     "questions": [
         {{
-            "question": "Question text here?",
+            "question": "Question?",
             "options": [
-                {{"label": "A", "text": "First option"}},
-                {{"label": "B", "text": "Second option"}},
-                {{"label": "C", "text": "Third option"}},
-                {{"label": "D", "text": "Fourth option"}}
+                {{"label": "A", "text": "..."}},
+                {{"label": "B", "text": "..."}},
+                {{"label": "C", "text": "..."}},
+                {{"label": "D", "text": "..."}}
             ],
             "correct_answer": "A",
-            "explanation": "Brief explanation of why option A is correct"
-        }},
-        ... (repeat for all {num_questions} questions)
+            "explanation": "Why A is correct."
+        }}
     ]
-}}
-
-CRITICAL REQUIREMENTS:
-- Generate EXACTLY {num_questions} questions in the "questions" array
-- Each question MUST have exactly 4 options (A, B, C, D)
-- correct_answer MUST be one of: A, B, C, or D
-- Make questions challenging but fair for university students
-- Ensure proper JSON formatting with correct brackets and commas
-- DO NOT add any text outside the JSON structure""",
+}}""",
                 
-                'short_answer': f"""Create 3 short-answer questions for the topic: {teaching_content}
-                
-For each question, include:
-1. A clear question that tests understanding
-2. Key points that should be in a good answer
-3. Word limit suggestion (50-200 words)
+                'short_answer': f"""Create 3 questions from: {teaching_content}
 
-Return the response in JSON format:
+IMPORTANT: Generate a descriptive title based on the main topic (e.g., "Explain Data Structures", "Describe Cloud Computing").
+
+JSON format:
 {{
+    "title": "[Descriptive topic-based title]",
     "questions": [
         {{
-            "question": "Question text",
-            "key_points": ["Point 1", "Point 2", "Point 3"],
+            "question": "...",
+            "key_points": ["...", "...", "..."],
             "word_limit": 150
         }}
     ]
 }}""",
                 
-                'word_cloud': f"""Create a word cloud activity for the topic: {teaching_content}
-                
-Generate:
-1. A prompt question that will elicit key terms
-2. 5-8 expected keywords related to the topic
-3. Instructions for students
+                'word_cloud': f"""Create word cloud activity from: {teaching_content}
 
-Return the response in JSON format:
+IMPORTANT: Generate a descriptive title based on the topic (e.g., "Key Concepts in Networking", "Important Terms in Software Engineering").
+
+JSON format:
 {{
-    "title": "Word Cloud Title",
-    "question": "What words come to mind when you think about...",
-    "expected_keywords": ["keyword1", "keyword2", "keyword3"],
-    "instructions": "Enter single words or short phrases"
+    "title": "[Descriptive topic-based title]",
+    "question": "...",
+    "expected_keywords": ["...", "...", "..."],
+    "instructions": "..."
 }}"""
             }
             
@@ -142,31 +124,50 @@ Return the response in JSON format:
             # Each poll question needs ~150-200 tokens (question + 4 options + explanation)
             # Add buffer for JSON structure
             if activity_type == 'poll':
-                base_tokens = 200  # For JSON structure and title
+                base_tokens = 300  # For JSON structure and title
                 tokens_per_question = 200  # Per question (question + options + explanation)
                 max_tokens = base_tokens + (num_questions * tokens_per_question)
-                # Cap at 4000 to stay within model limits
-                max_tokens = min(max_tokens, 4000)
+                # Increase limit to allow for larger responses
+                # gpt-4o-mini supports up to 16,384 tokens output
+                max_tokens = min(max_tokens, 16000)
+                logger.info(f"Requesting {num_questions} poll questions with max_tokens={max_tokens}")
             else:
-                max_tokens = 1500  # Sufficient for other activity types
+                max_tokens = 2000  # Sufficient for other activity types
             
             # Call OpenAI API
             # Use lower temperature for poll questions to ensure consistent formatting
             temperature = 0.5 if activity_type == 'poll' else 0.7
             
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": "You are an expert educational content creator for university lecturers in Hong Kong. Generate high-quality learning activities in English. Always return valid JSON format."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=temperature,
-                max_tokens=max_tokens
-            )
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": "You are an expert educational content creator. Generate concise, high-quality learning activities in valid JSON format. Be efficient with words while maintaining clarity."},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    timeout=60  # Increase timeout for large responses
+                )
+            except Exception as api_error:
+                logger.error(f"OpenAI API error: {api_error}")
+                # If API call fails, return fallback immediately
+                return self._get_fallback_activity(activity_type, teaching_content)
             
             # Parse response
             content = response.choices[0].message.content
-            logger.info(f"Generated activity for topic: {teaching_content}, num_questions: {num_questions}")
+            finish_reason = response.choices[0].finish_reason
+            
+            logger.info(f"AI response - Length: {len(content)} chars, Finish reason: {finish_reason}")
+            
+            # Check if response was cut off
+            if finish_reason == 'length':
+                logger.warning(f"Response was truncated due to token limit! Content length: {len(content)}")
+                logger.warning("Reducing content or question count recommended")
+            
+            # Log first and last 100 chars to debug
+            logger.debug(f"Response start: {content[:100]}")
+            logger.debug(f"Response end: {content[-100:]}")
             
             # Extract JSON from response
             if '```json' in content:
@@ -174,9 +175,18 @@ Return the response in JSON format:
             elif '```' in content:
                 content = content.split('```')[1].split('```')[0].strip()
             
-            result = json.loads(content)
+            # Try to parse JSON
+            try:
+                result = json.loads(content)
+            except json.JSONDecodeError as json_err:
+                logger.error(f"JSON decode error: {json_err}")
+                logger.error(f"Content preview (first 500 chars): {content[:500]}")
+                logger.error(f"Content preview (last 500 chars): {content[-500:]}")
+                # If JSON is invalid, try to fix common issues or return fallback
+                raise json_err
+            
             result['activity_type'] = activity_type
-            result['source_content'] = teaching_content
+            result['source_content'] = teaching_content[:100] + "..." if len(teaching_content) > 100 else teaching_content
             
             # Validate poll question count for multi-question polls
             if activity_type == 'poll' and num_questions > 1:
@@ -385,12 +395,23 @@ Return the analysis in JSON format:
         Provide fallback activity when API fails
         Manually coded fallback mechanism
         """
+        # Extract a shorter, more descriptive title from teaching content
+        # Take first 50 chars or first sentence
+        short_content = teaching_content[:50].strip()
+        if '.' in short_content:
+            short_content = short_content.split('.')[0]
+        if '\n' in short_content:
+            short_content = short_content.split('\n')[0]
+        
+        # Capitalize first letter
+        title_base = short_content[0].upper() + short_content[1:] if short_content else 'Learning Activity'
+        
         fallback = {
             'poll': {
-                'title': f'Poll: {teaching_content}',
+                'title': f'Quiz: {title_base}',
                 'questions': [
                     {
-                        'question': f'What is your current understanding level of {teaching_content}?',
+                        'question': f'What is your current understanding level of {teaching_content[:100]}?',
                         'options': [
                             {'label': 'A', 'text': 'Excellent - I understand completely'},
                             {'label': 'B', 'text': 'Good - I understand most concepts'},
@@ -406,9 +427,10 @@ Return the analysis in JSON format:
                 'note': 'Generated with fallback mechanism'
             },
             'short_answer': {
+                'title': f'Explain: {title_base}',
                 'questions': [
                     {
-                        'question': f'Explain the main concepts of {teaching_content}',
+                        'question': f'Explain the main concepts of {teaching_content[:100]}',
                         'key_points': ['Key concept 1', 'Key concept 2'],
                         'word_limit': 150
                     }
@@ -418,8 +440,8 @@ Return the analysis in JSON format:
                 'note': 'Generated with fallback mechanism'
             },
             'word_cloud': {
-                'title': f'Word Cloud: {teaching_content}',
-                'question': f'What words describe {teaching_content}?',
+                'title': f'Key Terms: {title_base}',
+                'question': f'What key terms or concepts are related to {teaching_content[:100]}?',
                 'expected_keywords': [],
                 'instructions': 'Enter keywords related to the topic',
                 'activity_type': 'word_cloud',
@@ -455,6 +477,108 @@ Return the analysis in JSON format:
             'common_misconceptions': [],
             'note': 'Fallback grouping used'
         }
+    
+    def evaluate_student_answer(self, question, student_answer, activity_type='short_answer'):
+        """
+        Generate AI evaluation and feedback for student's answer
+        
+        Args:
+            question (str): The question asked
+            student_answer (str): Student's answer
+            activity_type (str): Type of activity (short_answer or word_cloud)
+            
+        Returns:
+            dict: Evaluation with feedback, score, and suggestions
+        """
+        try:
+            # Construct evaluation prompt
+            if activity_type == 'short_answer':
+                prompt = f"""You are an educational AI assistant. Evaluate this student's answer and provide constructive feedback.
+
+Question: {question}
+
+Student's Answer: {student_answer}
+
+Provide evaluation in JSON format:
+{{
+    "score": <0-100>,
+    "feedback": "Constructive feedback highlighting strengths and areas for improvement",
+    "strengths": ["strength 1", "strength 2"],
+    "improvements": ["suggestion 1", "suggestion 2"],
+    "encouragement": "Positive encouraging message"
+}}
+
+Be supportive, constructive, and encouraging. Focus on what the student did well and how they can improve."""
+
+            else:  # word_cloud
+                prompt = f"""You are an educational AI assistant. Evaluate this student's word/phrase contribution.
+
+Prompt: {question}
+
+Student's Contribution: {student_answer}
+
+Provide evaluation in JSON format:
+{{
+    "score": <0-100>,
+    "feedback": "Brief feedback on relevance and creativity",
+    "relevance": "How relevant is this to the topic?",
+    "creativity": "How creative or insightful is this contribution?",
+    "encouragement": "Positive message"
+}}
+
+Be brief, supportive, and encouraging."""
+
+            logger.info(f"Generating AI evaluation for {activity_type} answer")
+            
+            # Call AI with shorter timeout for faster feedback
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": "You are a supportive educational AI assistant."},
+                    {"role": "user", "content": prompt}
+                ],
+                max_tokens=500,
+                temperature=0.7,
+                timeout=30  # Shorter timeout for evaluation
+            )
+            
+            # Parse response
+            response_text = response.choices[0].message.content.strip()
+            
+            # Extract JSON
+            if '```json' in response_text:
+                response_text = response_text.split('```json')[1].split('```')[0].strip()
+            elif '```' in response_text:
+                response_text = response_text.split('```')[1].split('```')[0].strip()
+            
+            evaluation = json.loads(response_text)
+            
+            logger.info("AI evaluation generated successfully")
+            return {
+                'success': True,
+                'evaluation': evaluation
+            }
+            
+        except json.JSONDecodeError as e:
+            logger.error(f"JSON parse error in evaluation: {e}")
+            return {
+                'success': False,
+                'evaluation': {
+                    'score': 70,
+                    'feedback': 'Good effort! Your answer shows understanding of the topic.',
+                    'encouragement': 'Keep up the good work!'
+                }
+            }
+        except Exception as e:
+            logger.error(f"Evaluation generation error: {e}")
+            return {
+                'success': False,
+                'evaluation': {
+                    'score': 70,
+                    'feedback': 'Thank you for your submission. Your answer has been recorded.',
+                    'encouragement': 'Keep learning!'
+                }
+            }
 
 # Create global GenAI service instance
 genai_service = GenAIService()

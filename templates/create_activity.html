@@ -72,11 +72,11 @@
                         <div id="poll-options">
                             <div class="form-group">
                                 <label class="form-label">Option 1 *</label>
-                                <input type="text" class="form-control poll-option" name="options[]" required>
+                                <input type="text" class="form-control poll-option" name="options[]">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Option 2 *</label>
-                                <input type="text" class="form-control poll-option" name="options[]" required>
+                                <input type="text" class="form-control poll-option" name="options[]">
                             </div>
                         </div>
                         
@@ -119,6 +119,15 @@
                         </div>
                     </div>
                     
+                    <!-- Deadline Field (Common for all activity types) -->
+                    <div class="form-group">
+                        <label class="form-label">Deadline (Optional)</label>
+                        <input type="datetime-local" name="deadline" class="form-control">
+                        <small class="form-text text-muted">
+                            Students cannot participate after this date and time. Leave empty for no deadline.
+                        </small>
+                    </div>
+                    
                     <button type="submit" class="btn btn-primary" style="width: 100%;">
                         Create Activity
                     </button>
@@ -127,7 +136,7 @@
             
             <!-- AI Generation Form -->
             <div id="aiForm" style="display: none;">
-                <form id="aiGenerateForm">
+                <form id="aiGenerateForm" enctype="multipart/form-data">
                     <div class="form-group">
                         <label class="form-label">Course *</label>
                         <select name="course_id" class="form-control" required>
@@ -157,12 +166,75 @@
                         </small>
                     </div>
                     
+                    <!-- Content Input Method Selection -->
                     <div class="form-group">
+                        <label class="form-label">Content Source *</label>
+                        <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                            <label style="cursor: pointer;">
+                                <input type="radio" name="content_source" value="text" checked onchange="toggleContentSource()">
+                                📝 Enter Text
+                            </label>
+                            <label style="cursor: pointer;">
+                                <input type="radio" name="content_source" value="file" onchange="toggleContentSource()">
+                                📎 Upload File (PDF/PPT)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Text Input -->
+                    <div id="textContentGroup" class="form-group">
                         <label class="form-label">Teaching Content / Keywords *</label>
-                        <textarea name="teaching_content" class="form-control" rows="5" required
+                        <textarea name="teaching_content" id="teaching_content" class="form-control" rows="5"
                                   placeholder="e.g., TCP/IP protocol, computer networks, three-way handshake"></textarea>
                         <small style="color: #6b7280;">
                             Describe the topic or enter resource keywords. AI will generate activity suggestions.
+                        </small>
+                    </div>
+                    
+                    <!-- File Upload -->
+                    <div id="fileContentGroup" class="form-group" style="display: none;">
+                        <label class="form-label">Upload Course Material *</label>
+                        
+                        <!-- File Size Warning -->
+                        <div style="background: #fef3c7; border-left: 4px solid #f59e0b; padding: 1rem; margin-bottom: 1rem; border-radius: 4px;">
+                            <p style="margin: 0; color: #92400e; font-weight: 600;">
+                                ⚠️ File Size Recommendation
+                            </p>
+                            <p style="margin: 0.5rem 0 0 0; color: #78350f; font-size: 0.875rem;">
+                                <strong>Recommended:</strong> 1-2 MB (most stable)<br>
+                                <strong>Maximum:</strong> 3 MB<br>
+                                Larger files may cause AI generation to fail due to content complexity.
+                            </p>
+                        </div>
+                        
+                        <div style="border: 2px dashed #d1d5db; border-radius: 8px; padding: 2rem; text-align: center; background: #f9fafb;">
+                            <div style="font-size: 3rem; margin-bottom: 1rem;">📁</div>
+                            <input type="file" name="course_file" id="course_file" accept=".pdf,.ppt,.pptx" 
+                                   style="display: none;" onchange="handleFileSelect(this)">
+                            <label for="course_file" class="btn btn-primary" style="cursor: pointer;">
+                                Choose File
+                            </label>
+                            <p style="margin-top: 1rem; color: #6b7280; font-size: 0.875rem;">
+                                Supported formats: PDF, PPT, PPTX<br>
+                                <strong style="color: #dc2626;">Recommended: 1-2 MB | Maximum: 3 MB</strong>
+                            </p>
+                            <div id="fileInfo" style="margin-top: 1rem; display: none;">
+                                <p id="fileInfoText" style="font-weight: 600;">
+                                    <span id="fileName"></span> (<span id="fileSize"></span>)
+                                </p>
+                            </div>
+                        </div>
+                        <small style="color: #6b7280; display: block; margin-top: 0.5rem;">
+                            AI will extract key content from your file. For files larger than 2MB, consider splitting into smaller sections for better results.
+                        </small>
+                    </div>
+                    
+                    <!-- Deadline Field for AI Form -->
+                    <div class="form-group">
+                        <label class="form-label">Deadline (Optional)</label>
+                        <input type="datetime-local" name="deadline" id="ai_deadline" class="form-control">
+                        <small class="form-text text-muted">
+                            Students cannot participate after this date and time. Leave empty for no deadline.
                         </small>
                     </div>
                     
@@ -196,6 +268,101 @@
 let currentMethod = null;
 let aiGeneratedData = null;
 
+// Toggle between text and file content source
+function toggleContentSource() {
+    const source = document.querySelector('input[name="content_source"]:checked').value;
+    const textGroup = document.getElementById('textContentGroup');
+    const fileGroup = document.getElementById('fileContentGroup');
+    const textArea = document.getElementById('teaching_content');
+    const fileInput = document.getElementById('course_file');
+    
+    console.log('Content source changed to:', source);
+    
+    if (source === 'text') {
+        textGroup.style.display = 'block';
+        fileGroup.style.display = 'none';
+        // Clear file input when switching to text
+        fileInput.value = '';
+        document.getElementById('fileInfo').style.display = 'none';
+    } else {
+        textGroup.style.display = 'none';
+        fileGroup.style.display = 'block';
+        // Clear text area when switching to file
+        textArea.value = '';
+    }
+}
+
+// Handle file selection
+function handleFileSelect(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    // File size limits
+    const maxSize = 10 * 1024 * 1024; // 10MB hard limit
+    const recommendedSize = 2 * 1024 * 1024; // 2MB recommended
+    const warningSize = 3 * 1024 * 1024; // 3MB warning threshold
+    
+    // Check file size - hard limit
+    if (file.size > maxSize) {
+        showAlert('File size exceeds 10MB limit. Please choose a smaller file.', 'danger');
+        input.value = '';
+        return;
+    }
+    
+    // Check file type
+    const allowedTypes = ['.pdf', '.ppt', '.pptx'];
+    const fileName = file.name.toLowerCase();
+    const isAllowed = allowedTypes.some(type => fileName.endsWith(type));
+    
+    if (!isAllowed) {
+        showAlert('Please upload a PDF or PowerPoint file', 'danger');
+        input.value = '';
+        return;
+    }
+    
+    // Display file info with size warning
+    const fileInfo = document.getElementById('fileInfo');
+    const fileInfoText = document.getElementById('fileInfoText');
+    const fileNameSpan = document.getElementById('fileName');
+    const fileSizeSpan = document.getElementById('fileSize');
+    
+    fileNameSpan.textContent = file.name;
+    fileSizeSpan.textContent = formatFileSize(file.size);
+    
+    // Color code based on file size
+    if (file.size > warningSize) {
+        fileInfoText.style.color = '#dc2626'; // Red
+        fileInfoText.innerHTML = `
+            <span id="fileName">${file.name}</span> 
+            (<span id="fileSize">${formatFileSize(file.size)}</span>)<br>
+            <small style="font-weight: normal;">⚠️ Warning: File larger than 3MB may cause generation issues. Consider using a smaller file.</small>
+        `;
+    } else if (file.size > recommendedSize) {
+        fileInfoText.style.color = '#f59e0b'; // Orange
+        fileInfoText.innerHTML = `
+            <span id="fileName">${file.name}</span> 
+            (<span id="fileSize">${formatFileSize(file.size)}</span>)<br>
+            <small style="font-weight: normal;">⚠️ File size OK, but smaller files (1-2MB) work better.</small>
+        `;
+    } else {
+        fileInfoText.style.color = '#059669'; // Green
+        fileInfoText.innerHTML = `
+            <span id="fileName">${file.name}</span> 
+            (<span id="fileSize">${formatFileSize(file.size)}</span>)<br>
+            <small style="font-weight: normal;">✅ Good file size for AI generation!</small>
+        `;
+    }
+    
+    fileInfo.style.display = 'block';
+}
+
+// Format file size
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
 function selectMethod(method) {
     currentMethod = method;
     
@@ -218,12 +385,66 @@ function selectMethod(method) {
     }
 }
 
+// Add poll option
+function addPollOption() {
+    const optionsContainer = document.getElementById('poll-options');
+    const optionCount = optionsContainer.querySelectorAll('.form-group').length + 1;
+    
+    const newOption = document.createElement('div');
+    newOption.className = 'form-group';
+    newOption.innerHTML = `
+        <label class="form-label">Option ${optionCount} *</label>
+        <input type="text" class="form-control poll-option" name="options[]">
+    `;
+    
+    optionsContainer.appendChild(newOption);
+    
+    // Update required attributes if poll is currently selected
+    const activityType = document.getElementById('activityType').value;
+    if (activityType === 'poll') {
+        newOption.querySelector('input').setAttribute('required', 'required');
+    }
+}
+
 function updateActivityFields() {
     const type = document.getElementById('activityType').value;
     
-    document.getElementById('pollFields').style.display = type === 'poll' ? 'block' : 'none';
-    document.getElementById('shortAnswerFields').style.display = type === 'short_answer' ? 'block' : 'none';
-    document.getElementById('wordCloudFields').style.display = type === 'word_cloud' ? 'block' : 'none';
+    // Show/hide sections
+    const pollFields = document.getElementById('pollFields');
+    const shortAnswerFields = document.getElementById('shortAnswerFields');
+    const wordCloudFields = document.getElementById('wordCloudFields');
+    
+    pollFields.style.display = type === 'poll' ? 'block' : 'none';
+    shortAnswerFields.style.display = type === 'short_answer' ? 'block' : 'none';
+    wordCloudFields.style.display = type === 'word_cloud' ? 'block' : 'none';
+    
+    // Enable/disable required attributes based on visibility
+    // Poll fields
+    const pollQuestion = pollFields.querySelector('textarea[name="question"]');
+    const pollOptions = pollFields.querySelectorAll('input[name="options[]"]');
+    if (type === 'poll') {
+        if (pollQuestion) pollQuestion.setAttribute('required', 'required');
+        pollOptions.forEach(input => input.setAttribute('required', 'required'));
+    } else {
+        if (pollQuestion) pollQuestion.removeAttribute('required');
+        pollOptions.forEach(input => input.removeAttribute('required'));
+    }
+    
+    // Short answer fields
+    const saQuestion = shortAnswerFields.querySelector('textarea[name="question"]');
+    if (type === 'short_answer') {
+        if (saQuestion) saQuestion.setAttribute('required', 'required');
+    } else {
+        if (saQuestion) saQuestion.removeAttribute('required');
+    }
+    
+    // Word cloud fields
+    const wcQuestion = wordCloudFields.querySelector('textarea[name="question"]');
+    if (type === 'word_cloud') {
+        if (wcQuestion) wcQuestion.setAttribute('required', 'required');
+    } else {
+        if (wcQuestion) wcQuestion.removeAttribute('required');
+    }
 }
 
 // Manual creation form
@@ -231,24 +452,115 @@ document.getElementById('createActivityForm').addEventListener('submit', async (
     e.preventDefault();
     
     const formData = new FormData(e.target);
-    const data = {};
+    const activityType = document.getElementById('activityType').value;
+    const data = {
+        course_id: formData.get('course_id'),
+        type: activityType,
+        title: formData.get('title'),
+        deadline: formData.get('deadline')
+    };
     
-    // Convert form data to object
-    for (let [key, value] of formData.entries()) {
-        if (key === 'options[]') {
-            if (!data.options) data.options = [];
-            if (value.trim()) data.options.push(value.trim());
-        } else if (key === 'allow_multiple') {
-            data.allow_multiple = true;
-        } else {
-            data[key] = value;
+    console.log('Activity type:', activityType);
+    
+    // Collect type-specific fields from visible section only
+    try {
+        if (activityType === 'poll') {
+            const questionField = document.querySelector('#pollFields textarea[name="question"]');
+            if (!questionField) {
+                console.error('Poll question field not found');
+                showAlert('Error: Poll question field not found', 'danger');
+                return;
+            }
+            const pollQuestion = questionField.value.trim();
+            
+            const pollOptions = [];
+            document.querySelectorAll('#pollFields input[name="options[]"]').forEach(input => {
+                if (input.value.trim()) pollOptions.push(input.value.trim());
+            });
+            
+            const allowMultipleField = document.querySelector('#pollFields input[name="allow_multiple"]');
+            const allowMultiple = allowMultipleField ? allowMultipleField.checked : false;
+            
+            if (!pollQuestion) {
+                showAlert('Please enter a question for the poll', 'danger');
+                return;
+            }
+            if (pollOptions.length < 2) {
+                showAlert('Poll must have at least 2 options', 'danger');
+                return;
+            }
+            
+            data.question = pollQuestion;
+            data.options = pollOptions;
+            data.allow_multiple = allowMultiple;
+            
+        } else if (activityType === 'short_answer') {
+            const questionField = document.querySelector('#shortAnswerFields textarea[name="question"]');
+            if (!questionField) {
+                console.error('Short answer question field not found');
+                showAlert('Error: Short answer question field not found', 'danger');
+                return;
+            }
+            const saQuestion = questionField.value.trim();
+            
+            const wordLimitField = document.querySelector('#shortAnswerFields input[name="word_limit"]');
+            const wordLimit = wordLimitField ? wordLimitField.value : '200';
+            
+            if (!saQuestion) {
+                showAlert('Please enter a question for the short answer', 'danger');
+                return;
+            }
+            
+            data.question = saQuestion;
+            data.word_limit = parseInt(wordLimit) || 200;
+            
+        } else if (activityType === 'word_cloud') {
+            const questionField = document.querySelector('#wordCloudFields textarea[name="question"]');
+            if (!questionField) {
+                console.error('Word cloud question field not found');
+                showAlert('Error: Word cloud question field not found', 'danger');
+                return;
+            }
+            const wcQuestion = questionField.value.trim();
+            
+            const instructionsField = document.querySelector('#wordCloudFields textarea[name="instructions"]');
+            const instructions = instructionsField ? instructionsField.value.trim() : '';
+            
+            if (!wcQuestion) {
+                showAlert('Please enter a question for the word cloud', 'danger');
+                return;
+            }
+            
+            data.question = wcQuestion;
+            data.instructions = instructions || 'Enter keywords related to the topic';
         }
+    } catch (error) {
+        console.error('Error collecting form data:', error);
+        showAlert('Error collecting form data: ' + error.message, 'danger');
+        return;
     }
     
+    // Validate required fields
+    if (!data.title || !data.type || !data.course_id) {
+        showAlert('Please fill in all required fields', 'danger');
+        return;
+    }
+    
+    console.log('Submitting manual activity:', data);
     showLoading();
     
     try {
-        const result = await apiCall('{{ url_for("activity.create_activity") }}', 'POST', data);
+        const response = await fetch('{{ url_for("activity.create_activity") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+        
+        console.log('Response received:', response.status);
+        const result = await response.json();
+        console.log('Result:', result);
         hideLoading();
         
         if (result.success) {
@@ -257,11 +569,12 @@ document.getElementById('createActivityForm').addEventListener('submit', async (
                 window.location.href = '{{ url_for("course.dashboard") }}';
             }, 1000);
         } else {
-            showAlert(result.message, 'danger');
+            showAlert(result.message || 'Failed to create activity', 'danger');
         }
     } catch (error) {
         hideLoading();
-        showAlert('Failed to create activity', 'danger');
+        showAlert('Failed to create activity: ' + error.message, 'danger');
+        console.error('Error:', error);
     }
 });
 
@@ -270,25 +583,73 @@ document.getElementById('aiGenerateForm').addEventListener('submit', async (e) =
     e.preventDefault();
     
     const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData.entries());
+    const contentSource = formData.get('content_source');
     
+    // Validate content source
+    if (contentSource === 'text') {
+        const teachingContent = formData.get('teaching_content');
+        if (!teachingContent || !teachingContent.trim()) {
+            showAlert('Please enter teaching content', 'danger');
+            return;
+        }
+    }
+    
+    if (contentSource === 'file') {
+        const file = formData.get('course_file');
+        if (!file || file.size === 0) {
+            showAlert('Please select a file', 'danger');
+            return;
+        }
+    }
+    
+    console.log('Form submitted with content source:', contentSource);
     showLoading();
     
     try {
-        const result = await apiCall('{{ url_for("activity.ai_generate_activity") }}', 'POST', data);
+        // Use FormData for file upload, regular fetch for text
+        let response;
+        if (contentSource === 'file') {
+            console.log('Uploading file...');
+            response = await fetch('{{ url_for("activity.ai_generate_activity") }}', {
+                method: 'POST',
+                body: formData  // Send FormData directly for file upload
+            });
+        } else {
+            console.log('Sending text content...');
+            // For text content, use JSON
+            const data = {
+                course_id: formData.get('course_id'),
+                type: formData.get('type'),
+                num_questions: formData.get('num_questions') || 1,
+                teaching_content: formData.get('teaching_content'),
+                content_source: 'text'
+            };
+            response = await fetch('{{ url_for("activity.ai_generate_activity") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+        }
+        
+        console.log('Response received:', response.status);
+        const result = await response.json();
+        console.log('Result:', result);
         hideLoading();
         
         if (result.success) {
             aiGeneratedData = result.generated_content;
-            aiGeneratedData.course_id = data.course_id;
+            aiGeneratedData.course_id = formData.get('course_id');
             displayAIPreview(result.generated_content);
             document.getElementById('aiPreview').style.display = 'block';
         } else {
-            showAlert(result.message, 'danger');
+            showAlert(result.message || 'Failed to generate activity', 'danger');
         }
     } catch (error) {
         hideLoading();
-        showAlert('Failed to generate activity', 'danger');
+        showAlert('Failed to generate activity: ' + error.message, 'danger');
+        console.error('Error:', error);
     }
 });
 
@@ -404,6 +765,12 @@ async function confirmAIActivity() {
         ai_generated: true
     };
     
+    // Get deadline from AI form
+    const deadlineInput = document.getElementById('ai_deadline');
+    if (deadlineInput && deadlineInput.value) {
+        data.deadline = deadlineInput.value;
+    }
+    
     // Handle poll with multiple questions
     if (aiGeneratedData.activity_type === 'poll' && aiGeneratedData.questions) {
         console.log('Sending multi-question poll with', aiGeneratedData.questions.length, 'questions');
@@ -429,7 +796,17 @@ async function confirmAIActivity() {
     showLoading();
     
     try {
-        const result = await apiCall('{{ url_for("activity.create_activity") }}', 'POST', data);
+        const response = await fetch('{{ url_for("activity.create_activity") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+        
+        console.log('Response received:', response.status);
+        const result = await response.json();
+        console.log('Result:', result);
         hideLoading();
         
         if (result.success) {
@@ -438,11 +815,12 @@ async function confirmAIActivity() {
                 window.location.href = '{{ url_for("course.dashboard") }}';
             }, 1000);
         } else {
-            showAlert(result.message, 'danger');
+            showAlert(result.message || 'Failed to create activity', 'danger');
         }
     } catch (error) {
         hideLoading();
-        showAlert('Failed to create activity', 'danger');
+        showAlert('Failed to create activity: ' + error.message, 'danger');
+        console.error('Error:', error);
     }
 }
 </script>

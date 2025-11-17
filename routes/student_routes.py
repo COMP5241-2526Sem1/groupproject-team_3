@@ -11,7 +11,9 @@ from models.activity import Activity
 from models.student import Student
 from services.db_service import db_service
 from bson import ObjectId
+from datetime import datetime, timedelta
 import logging
+import json
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -19,6 +21,80 @@ logger = logging.getLogger(__name__)
 
 # Create blueprint
 student_bp = Blueprint('student', __name__, url_prefix='/student')
+
+def clean_mongodb_document(doc):
+    """
+    Clean MongoDB document to remove Undefined types and make it JSON serializable
+    Converts all values to basic Python types that Jinja2 can handle
+    
+    Args:
+        doc: MongoDB document (dict or list)
+        
+    Returns:
+        Cleaned document safe for JSON serialization and template rendering
+    """
+    if doc is None:
+        return None
+    
+    # Check if the value is an Undefined type by checking its type name
+    def is_undefined(value):
+        return type(value).__name__ == 'Undefined'
+    
+    if isinstance(doc, dict):
+        cleaned = {}
+        for key, value in doc.items():
+            # Skip Undefined values
+            if is_undefined(value):
+                logger.warning(f"Skipping Undefined field: {key}")
+                continue
+            # Convert datetime to string for consistency
+            elif isinstance(value, datetime):
+                cleaned[key] = value
+            # Handle ObjectId
+            elif isinstance(value, ObjectId):
+                cleaned[key] = str(value)
+            # Recursively clean nested structures
+            elif isinstance(value, dict):
+                cleaned[key] = clean_mongodb_document(value)
+            elif isinstance(value, list):
+                cleaned[key] = clean_mongodb_document(value)
+            # For other types, test if they're JSON serializable
+            else:
+                try:
+                    json.dumps(value)
+                    cleaned[key] = value
+                except (TypeError, ValueError) as e:
+                    # Convert to string as fallback
+                    logger.warning(f"Converting non-serializable field '{key}' to string: {e}")
+                    cleaned[key] = str(value)
+        return cleaned
+    
+    elif isinstance(doc, list):
+        cleaned_list = []
+        for item in doc:
+            # Skip Undefined items
+            if is_undefined(item):
+                logger.warning(f"Skipping Undefined item in list")
+                continue
+            elif isinstance(item, (dict, list)):
+                cleaned_list.append(clean_mongodb_document(item))
+            elif isinstance(item, (datetime, ObjectId)):
+                cleaned_list.append(str(item) if isinstance(item, ObjectId) else item)
+            else:
+                try:
+                    json.dumps(item)
+                    cleaned_list.append(item)
+                except (TypeError, ValueError):
+                    # Skip items that can't be serialized
+                    logger.warning(f"Skipping non-serializable item: {type(item).__name__}")
+                    continue
+        return cleaned_list
+    
+    # For other types, check if it's Undefined
+    if is_undefined(doc):
+        return None
+    
+    return doc
 
 def student_required(f):
     """Decorator to ensure user is logged in as student"""
@@ -72,6 +148,13 @@ def dashboard():
                                            if r.get('student_id') == user.get('student_id')), None)
                     is_completed = student_response is not None
                     
+                    # Check if activity is expired
+                    is_expired = Activity.is_expired(activity)
+                    
+                    # Deadline is already stored in HK time, no conversion needed
+                    if activity.get('deadline'):
+                        activity['deadline_display'] = activity['deadline']
+                    
                     if is_completed:
                         course_completed += 1
                         completed_activities += 1
@@ -81,6 +164,7 @@ def dashboard():
                         activity['course_name'] = course.get('name')
                         activity['course_code'] = course.get('code')
                         activity['completed'] = is_completed
+                        activity['is_expired'] = is_expired
                         recent_activities.append(activity)
                 
                 course['activity_count'] = len(activities)
@@ -150,6 +234,12 @@ def course_detail(course_id):
                                       r.get('student_name') == username), None)
             activity['student_response'] = student_response
             activity['has_responded'] = student_response is not None
+            
+            # Check if activity is expired
+            activity['is_expired'] = Activity.is_expired(activity)
+            if activity.get('deadline'):
+                # Deadline is already stored in HK time, no conversion needed
+                activity['deadline_display'] = activity['deadline']
         
         # Get teacher info
         teacher = User.find_by_id(course.get('teacher_id'))
@@ -277,7 +367,19 @@ def view_activity(activity_id):
             return render_template('error.html', 
                 message='You must be enrolled in the course to access this activity'), 403
         
-        # Check if student has already responded
+        # Check if activity has expired
+        is_expired = Activity.is_expired(activity)
+        
+        # Deadline is already stored in HK time, no conversion needed for display
+        if activity.get('deadline'):
+            activity['deadline_display'] = activity['deadline']
+        
+        # Clean all documents FIRST before processing
+        activity = clean_mongodb_document(activity)
+        course = clean_mongodb_document(course)
+        user = clean_mongodb_document(user)
+        
+        # Check if student has already responded (use cleaned activity)
         student_id = user.get('student_id')
         username = user.get('username')
         responses = activity.get('responses', [])
@@ -285,18 +387,29 @@ def view_activity(activity_id):
                                if r.get('student_id') == student_id or
                                   r.get('student_name') == username), None)
         
+        # Log response info
+        if student_response:
+            logger.info(f"Student response found for activity {activity_id}")
+            if student_response and 'ai_evaluation' in student_response:
+                ai_eval = student_response.get('ai_evaluation')
+                logger.info(f"AI evaluation type: {type(ai_eval)}, keys: {ai_eval.keys() if isinstance(ai_eval, dict) else 'N/A'}")
+        
         return render_template('student/activity.html',
             user=user,
             activity=activity,
             course=course,
             student_response=student_response,
-            has_responded=student_response is not None
+            has_responded=student_response is not None,
+            is_expired=is_expired
         )
         
     except Exception as e:
+        import traceback
+        error_details = traceback.format_exc()
         logger.error(f"Error viewing activity: {e}")
+        logger.error(f"Traceback: {error_details}")
         return render_template('error.html', 
-            message='Failed to load activity'), 500
+            message=f'Failed to load activity: {str(e)}'), 500
 
 @student_bp.route('/my-responses')
 @student_required
@@ -455,9 +568,16 @@ def my_activities():
                 student_response = next((r for r in responses 
                                        if r.get('student_id') == user.get('student_id')), None)
                 
+                # Check if expired
+                is_expired = Activity.is_expired(activity)
+                if activity.get('deadline'):
+                    # Deadline is already stored in HK time, no conversion needed
+                    activity['deadline_display'] = activity['deadline']
+                
                 activity['course_name'] = course.get('name')
                 activity['course_code'] = course.get('code')
                 activity['completed'] = student_response is not None
+                activity['is_expired'] = is_expired
                 activity['response_count'] = len(responses)
                 all_activities.append(activity)
         
@@ -563,12 +683,14 @@ def leaderboard():
             logger.error(f"Error getting achievements: {e}")
             achievements = []
         
-        # Find student's global rank - use student_identifier
+        # Find student's global rank and points - use student_identifier
         my_global_rank = None
+        global_my_points = 0
         try:
             for i, entry in enumerate(global_leaderboard):
                 if entry.get('student_id') == student_identifier:
                     my_global_rank = i + 1
+                    global_my_points = entry.get('points', 0)
                     break
         except Exception as e:
             logger.error(f"Error finding global rank: {e}")
@@ -580,6 +702,7 @@ def leaderboard():
             global_leaderboard=global_leaderboard,
             my_course_ranks=my_course_ranks,
             my_global_rank=my_global_rank,
+            global_my_points=global_my_points,
             overall_points=overall_points,
             achievements=achievements
         )
